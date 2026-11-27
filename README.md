@@ -18,19 +18,19 @@
 | Who deploys | Me, running `helm upgrade` | **ArgoCD**, running **inside** the cluster |
 | Source of truth | Whatever was last applied | **The Git repo** (`charts/crud` + `values-prod.yaml`) |
 | Manual `kubectl` change | Stays until someone notices | **Reverted automatically** (self-heal) |
-| Release | `helm upgrade --set image.tag=…` | Change the tag in Git → commit → push |
+| Release | `helm upgrade --set image.tag=â€¦` | Change the tag in Git â†’ commit â†’ push |
 | Rollback | `helm rollback` / `kubectl rollout undo` | **`git revert`**, the same as any other change |
 | Audit trail | Shell history | `git log` + ArgoCD's sync history (commit, author, time) |
 
 ```
- developer ──git push──► GitHub (Week 9 repo: charts/crud, values-prod.yaml)
-                                   ▲
-                                   │ polls / Refresh, then renders the Helm chart
-                         ┌─────────┴──────────┐
-                         │  ArgoCD (in EKS)   │──applies──► namespace crud
-                         │  auto-sync         │            (Deployments, HPA, Ingress,
-                         │  prune + selfHeal  │◄─watches──  ExternalSecret …)
-                         └────────────────────┘
+ developer â”€â”€git pushâ”€â”€â–º GitHub (Week 9 repo: charts/crud, values-prod.yaml)
+                                   â–²
+                                   â”‚ polls / Refresh, then renders the Helm chart
+                         â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+                         â”‚  ArgoCD (in EKS)   â”‚â”€â”€appliesâ”€â”€â–º namespace crud
+                         â”‚  auto-sync         â”‚            (Deployments, HPA, Ingress,
+                         â”‚  prune + selfHeal  â”‚â—„â”€watchesâ”€â”€  ExternalSecret â€¦)
+                         â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 ---
@@ -107,9 +107,9 @@ ArgoCD **adopted** the objects Helm had created in Week 9 (same names). The ALB,
 *`crud`: **Healthy + Synced**, repo `charts/crud`, revision `main`, destination in-cluster / `crud`.*
 
 ![tree](screenshots/W10-02-app-tree-view.png)
-*Synced to `main (813d362)`, auto-sync enabled. The tree shows every object the chart created: ConfigMaps, Services, Deployments → ReplicaSets → Pods, HPA, ExternalSecret → Secret, Ingress.*
+*Synced to `main (813d362)`, auto-sync enabled. The tree shows every object the chart created: ConfigMaps, Services, Deployments â†’ ReplicaSets â†’ Pods, HPA, ExternalSecret â†’ Secret, Ingress.*
 
-### 4.2 Demo 1: self-healing (🎥 `recordings/W10-self-heal.mp4`)
+### 4.2 Demo 1: self-healing (ðŸŽ¥ `recordings/W10-self-heal.mp4`)
 
 ```bash
 kubectl scale deployment backend -n crud --replicas=5
@@ -120,14 +120,14 @@ kubectl scale deployment backend -n crud --replicas=5
 
 The **backend** was used deliberately: its replica count is set in Git. The frontend's count belongs to the HPA, so ArgoCD intentionally leaves it alone.
 
-### 4.3 Demo 2: rollback by `git revert` (🎥 `recordings/W10-git-revert.mp4`)
+### 4.3 Demo 2: rollback by `git revert` (ðŸŽ¥ `recordings/W10-git-revert.mp4`)
 
-1. **Bad release:** `values-prod.yaml` → backend `tag: "does-not-exist"`, commit `4afc3a4`, pushed.
+1. **Bad release:** `values-prod.yaml` â†’ backend `tag: "does-not-exist"`, commit `4afc3a4`, pushed.
 
 ![degraded](screenshots/W10-04-synced-degraded-imagepullbackoff.png)
-*ArgoCD auto-synced (2 s) → **Synced + Degraded**, "caused by Deployment crud/backend". The new pod is in **ImagePullBackOff**, while the **2 old backend pods keep running** (`maxUnavailable: 0`), so users were never affected.*
+*ArgoCD auto-synced (2 s) â†’ **Synced + Degraded**, "caused by Deployment crud/backend". The new pod is in **ImagePullBackOff**, while the **2 old backend pods keep running** (`maxUnavailable: 0`), so users were never affected.*
 
-2. **Rollback:** `git revert HEAD` → commit `9a585c6`, pushed.
+2. **Rollback:** `git revert HEAD` â†’ commit `9a585c6`, pushed.
 
 ![gitlog](screenshots/W10-05-git-log-bad-commit-and-revert.png)
 *History is kept: the bad commit **and** its revert are both visible. (The cycle was done twice; the second run was recorded.)*
@@ -139,12 +139,12 @@ The **backend** was used deliberately: its replica count is set in Git. The fron
 
 | Method | Problem |
 |---|---|
-| ArgoCD **Rollback** button | Not allowed while auto-sync is on. Git would still say "bad version", so cluster ≠ Git |
+| ArgoCD **Rollback** button | Not allowed while auto-sync is on. Git would still say "bad version", so cluster â‰  Git |
 | `git reset --hard` + force-push | Rewrites shared history and erases the record of what went wrong |
-| **`git revert`** ✅ | A new commit that undoes the bad one: Git = cluster, and the history shows what happened |
+| **`git revert`** âœ… | A new commit that undoes the bad one: Git = cluster, and the history shows what happened |
 
 ### 4.4 GitOps used again in Week 11
-The same flow later switched on monitoring (`metrics.enabled: true` → ServiceMonitor created) and the alert demo's fail route (`enableFailRoute: true`, then back to `false`), each with a commit and no `kubectl` change.
+The same flow later switched on monitoring (`metrics.enabled: true` â†’ ServiceMonitor created) and the alert demo's fail route (`enableFailRoute: true`, then back to `false`), each with a commit and no `kubectl` change.
 
 ---
 
@@ -152,7 +152,7 @@ The same flow later switched on monitoring (`metrics.enabled: true` → ServiceM
 
 ```yaml
 minReadySeconds: 10           # a new pod must stay Ready 10 s before it counts
-progressDeadlineSeconds: 180  # a stuck rollout is marked failed after 3 min (→ ArgoCD "Degraded")
+progressDeadlineSeconds: 180  # a stuck rollout is marked failed after 3 min (â†’ ArgoCD "Degraded")
 revisionHistoryLimit: 5
 strategy:
   rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # never go below the desired count
@@ -167,8 +167,8 @@ Demo 2 shows why this matters. With `maxUnavailable: 0`, the broken release adde
 | Problem | Cause | Fix |
 |---|---|---|
 | `CreateContainerConfigError` on argocd-server / application-controller for a few seconds | They need the Redis password Secret, which an init container creates moments later | Nothing: the kubelet retried and they started (reconciliation sorts out start-up order) |
-| Local `kubectl` → "the server has asked for the client to provide credentials" | My PC's IAM identity wasn't the cluster creator, so it had no EKS access | **EKS access entry** + `AmazonEKSClusterAdminPolicy` for that identity |
-| ArgoCD page kept dropping (`error: lost connection to pod`) | `kubectl port-forward` is a fragile tunnel, especially with ArgoCD's long-lived UI connections | Auto-restart loop: `while ($true) { kubectl port-forward …; Start-Sleep 1 }` |
+| Local `kubectl` â†’ "the server has asked for the client to provide credentials" | My PC's IAM identity wasn't the cluster creator, so it had no EKS access | **EKS access entry** + `AmazonEKSClusterAdminPolicy` for that identity |
+| ArgoCD page kept dropping (`error: lost connection to pod`) | `kubectl port-forward` is a fragile tunnel, especially with ArgoCD's long-lived UI connections | Auto-restart loop: `while ($true) { kubectl port-forward â€¦; Start-Sleep 1 }` |
 | ArgoCD didn't show a new commit | ArgoCD polls Git about every 3 minutes | **Refresh** button (a GitHub webhook would make it instant) |
 
 ---
